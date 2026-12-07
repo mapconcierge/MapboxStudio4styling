@@ -26,7 +26,8 @@
 <div id="panel">
   <strong>Mapbox Studio スタイル読み込み</strong>
   <label for="style">スタイル URL</label>
-  <input id="style" type="text" placeholder="mapbox://styles/USER/STYLE_ID">
+  <select id="preset" style="width:100%;padding:4px"></select>
+  <input id="style" type="text" placeholder="mapbox://styles/USER/STYLE_ID" style="margin-top:4px">
   <label><input id="globe" type="checkbox" checked> Globe 投影</label>
   <button id="load">読み込み</button>
   <div id="msg"></div>
@@ -37,7 +38,25 @@
 // Style URL は ?style= でも指定可能 (例: index.html?style=mapbox://styles/user/id)
 const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
-$('style').value = q.get('style') || localStorage.getItem('mbs_style') || 'mapbox://styles/mapbox/standard';
+
+// スタイル一覧 (追加はここに1行足すだけ)
+const PRESETS = [
+  { name: 'Mapbox Standard', url: 'mapbox://styles/mapbox/standard' },
+  { name: 'Mapbox Cartogram版 禰豆子スタイル', url: 'mapbox://styles/mapconcierge/cmxcnngk900er01rchi13f7a6' },
+];
+const CUSTOM = '__custom__';
+PRESETS.forEach((p) => $('preset').add(new Option(p.name, p.url)));
+$('preset').add(new Option('カスタム URL…', CUSTOM));
+
+const initial = q.get('style') || localStorage.getItem('mbs_style') || PRESETS[0].url;
+$('style').value = initial;
+$('preset').value = PRESETS.some((p) => p.url === initial) ? initial : CUSTOM;
+$('style').hidden = $('preset').value !== CUSTOM;
+$('preset').onchange = () => {
+  const custom = $('preset').value === CUSTOM;
+  $('style').hidden = !custom;
+  if (!custom) { $('style').value = $('preset').value; load(); } else $('style').focus();
+};
 
 let map;
 function say(text, ok) { $('msg').textContent = text; $('msg').className = ok ? 'ok' : ''; }
