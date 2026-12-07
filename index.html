@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>MapboxStudio4styling</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.36.1/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.36.1/mapbox-gl.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
+  #map { position: absolute; inset: 0; }
+  #panel {
+    position: absolute; top: 10px; left: 10px; z-index: 1; width: 340px;
+    background: #fffe; padding: 10px; border-radius: 6px; font-size: 13px;
+    box-shadow: 0 1px 4px #0004;
+  }
+  #panel label { display: block; margin-top: 6px; font-weight: 600; }
+  #panel input[type=text], #panel input[type=password] { width: 100%; box-sizing: border-box; padding: 4px; }
+  #panel button { margin-top: 8px; padding: 4px 10px; }
+  #msg { margin-top: 6px; color: #b00; white-space: pre-wrap; }
+  #msg.ok { color: #060; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <strong>Mapbox Studio スタイル読み込み</strong>
+  <label for="style">スタイル URL</label>
+  <input id="style" type="text" placeholder="mapbox://styles/USER/STYLE_ID">
+  <label for="token">アクセストークン (pk.…)</label>
+  <input id="token" type="password" placeholder="pk.eyJ…">
+  <label><input id="globe" type="checkbox" checked> Globe 投影</label>
+  <button id="load">読み込み</button>
+  <div id="msg"></div>
+</div>
+<div id="map"></div>
+<script>
+// トークンはリポジトリに含めない。優先順: URLクエリ ?token= → localStorage → 入力欄
+// Style URL も ?style= で指定可能 (例: index.html?style=mapbox://styles/user/id)
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+$('style').value = q.get('style') || localStorage.getItem('mbs_style') || 'mapbox://styles/mapbox/standard';
+$('token').value = q.get('token') || localStorage.getItem('mbs_token') || '';
+
+let map;
+function say(text, ok) { $('msg').textContent = text; $('msg').className = ok ? 'ok' : ''; }
+
+function load() {
+  const style = $('style').value.trim();
+  const token = $('token').value.trim();
+  if (!token.startsWith('pk.')) { say('pk. で始まる public トークンを入力してください (sk. は不可)'); return; }
+  localStorage.setItem('mbs_style', style);
+  localStorage.setItem('mbs_token', token);
+  mapboxgl.accessToken = token;
+
+  let center = [139.4, 35.57], zoom = 11; // 相模原周辺 (WGS84)
+  if (map) { center = map.getCenter(); zoom = map.getZoom(); map.remove(); }
+
+  map = new mapboxgl.Map({
+    container: 'map', style, center, zoom,
+    projection: $('globe').checked ? 'globe' : 'mercator'
+  });
+  map.addControl(new mapboxgl.NavigationControl());
+  map.addControl(new mapboxgl.ScaleControl());
+  map.on('style.load', () => say('スタイル読み込み完了: ' + style + '\nレイヤ数: ' + map.getStyle().layers.length, true));
+  map.on('error', (e) => say('エラー: ' + (e.error && e.error.message || e.message)));
+}
+$('load').onclick = load;
+$('globe').onchange = () => map && map.setProjection($('globe').checked ? 'globe' : 'mercator');
+if ($('token').value) load();
+</script>
+</body>
+</html>
