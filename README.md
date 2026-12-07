@@ -5,10 +5,10 @@ Mapbox Studio で作成したスタイルを Mapbox GL JS (v3.36.1) で読み込
 
 ## 使い方
 1. `python3 -m http.server 8000` で起動し http://localhost:8000 を開く（または GitHub Pages）
-2. スタイル URL (`mapbox://styles/USER/STYLE_ID`) と **public トークン (pk.)** を入力して「読み込み」
-3. URL クエリでも指定可: `?style=mapbox://styles/USER/ID&token=pk...`
+2. スタイル URL (`mapbox://styles/USER/STYLE_ID`) を入力して「読み込み」
+3. URL クエリでも指定可: `?style=mapbox://styles/USER/ID`
 
-トークンはリポジトリに含めず、ブラウザの localStorage にのみ保存される。公開用トークンには URL 制限を設定すること。
+トークンはリポジトリに含めない。ローカルは `config.example.js` を `config.js` にコピーして pk. トークンを入れる（.gitignore 済み）。本番は GitHub Actions が Secret `MAPBOX_TOKEN` から `config.js` を生成してデプロイする（Settings → Pages → Source: GitHub Actions）。トークンは URL 制限付きの public (pk.) のみ使用。
 
 ## データソース・ライセンス
 - コード: CC0 1.0 (`LICENSE`)
