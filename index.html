@@ -46,6 +46,9 @@ const q = new URLSearchParams(location.search);
 // スタイル一覧 (追加はここに1行足すだけ)
 const PRESETS = [
   { name: 'Mapbox Standard', url: 'mapbox://styles/mapbox/standard' },
+  // id: 同じ URL を別設定で使うときの識別子 / config: Map コンストラクタの config (Standard の import 設定)
+  { id: 'standard-indoor', name: 'Mapbox Standard Indoor', url: 'mapbox://styles/mapbox/standard',
+    config: { basemap: { showIndoor: true } } },
   { name: 'Mapbox Cartogram版 禰豆子スタイル', url: 'mapbox://styles/mapconcierge/cmxcnngk900er01rchi13f7a6' },
   { name: 'Claude Sonnet5.5版 禰豆子スタイル', url: 'mapbox://styles/mapconcierge/cmxcpl9fn00qi01sv6zt01ddi' },
   { name: 'Claude Sonnet5.5版 煉獄杏寿郎スタイル', url: 'mapbox://styles/mapconcierge/cmxcqcpqx00f101rcgv5j99bj' },
@@ -61,17 +64,24 @@ const PRESETS = [
   { name: 'Gemini4 Hydorogen標準版 煉獄杏寿郎スタイル', url: 'mapbox://styles/mapconcierge/cmxcwogyj00rb01sv4x40e4qe' },
 ];
 const CUSTOM = '__custom__';
-PRESETS.forEach((p) => $('preset').add(new Option(p.name, p.url)));
+const keyOf = (p) => p.id || p.url;
+const findByKey = (k) => PRESETS.find((p) => keyOf(p) === k);
+const currentPreset = () => ($('preset').value === CUSTOM ? null : findByKey($('preset').value));
+PRESETS.forEach((p) => $('preset').add(new Option(p.name, keyOf(p))));
 $('preset').add(new Option('カスタム URL…', CUSTOM));
 
-const initial = q.get('style') || localStorage.getItem('mbs_style') || PRESETS[0].url;
-$('style').value = initial;
-$('preset').value = PRESETS.some((p) => p.url === initial) ? initial : CUSTOM;
+const qStyle = q.get('style');
+const storedStyle = localStorage.getItem('mbs_style');
+const initialPreset = qStyle
+  ? PRESETS.find((p) => p.url === qStyle)
+  : (findByKey(localStorage.getItem('mbs_preset')) || (storedStyle ? PRESETS.find((p) => p.url === storedStyle) : PRESETS[0]));
+$('style').value = initialPreset ? initialPreset.url : (qStyle || storedStyle || PRESETS[0].url);
+$('preset').value = initialPreset ? keyOf(initialPreset) : CUSTOM;
 $('style').hidden = $('preset').value !== CUSTOM;
 $('preset').onchange = () => {
-  const custom = $('preset').value === CUSTOM;
-  $('style').hidden = !custom;
-  if (!custom) { $('style').value = $('preset').value; load(); } else $('style').focus();
+  const p = currentPreset();
+  $('style').hidden = !!p;
+  if (p) { $('style').value = p.url; load(); } else $('style').focus();
 };
 
 let map;
@@ -81,7 +91,10 @@ function load() {
   const style = $('style').value.trim();
   const token = window.MAPBOX_TOKEN;
   if (!token || !token.startsWith('pk.')) { say('config.js に pk. で始まる public トークンを設定してください (sk. は不可)'); return; }
+  const preset = currentPreset();
+  const cfg = preset && preset.config;
   localStorage.setItem('mbs_style', style);
+  localStorage.setItem('mbs_preset', preset ? keyOf(preset) : '');
   mapboxgl.accessToken = token;
 
   let center = [139.4, 35.57], zoom = 11; // 相模原周辺 (WGS84)
@@ -89,11 +102,12 @@ function load() {
 
   map = new mapboxgl.Map({
     container: 'map', style, center, zoom,
+    ...(cfg ? { config: cfg } : {}),
     projection: $('globe').checked ? 'globe' : 'mercator'
   });
   map.addControl(new mapboxgl.NavigationControl());
   map.addControl(new mapboxgl.ScaleControl());
-  map.on('style.load', () => say('スタイル読み込み完了: ' + style + '\nレイヤ数: ' + map.getStyle().layers.length, true));
+  map.on('style.load', () => say('スタイル読み込み完了: ' + style + (cfg ? '\nconfig: ' + JSON.stringify(cfg) : '') + '\nレイヤ数: ' + map.getStyle().layers.length, true));
   map.on('error', (e) => say('エラー: ' + (e.error && e.error.message || e.message)));
 }
 $('load').onclick = load;
