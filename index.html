@@ -43,6 +43,7 @@ const q = new URLSearchParams(location.search);
 const PRESETS = [
   { name: 'Mapbox Standard', url: 'mapbox://styles/mapbox/standard' },
   { name: 'Mapbox Cartogram版 禰豆子スタイル', url: 'mapbox://styles/mapconcierge/cmxcnngk900er01rchi13f7a6' },
+  { name: 'Claude Sonnet5.5版 禰豆子スタイル', url: 'mapbox://styles/mapconcierge/cmxcpl9fn00qi01sv6zt01ddi' },
 ];
 const CUSTOM = '__custom__';
 PRESETS.forEach((p) => $('preset').add(new Option(p.name, p.url)));
